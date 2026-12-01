@@ -1,0 +1,1854 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全球金融風險每日監控 APP (Application)</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Google Fonts: Inter 與 Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            950: '#060a12',
+                            900: '#0d1526',
+                            800: '#1a253a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #060a12; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.85); opacity: 0.9; }
+            70% { transform: scale(1.8); opacity: 0; }
+            100% { transform: scale(1.8); opacity: 0; }
+        }
+        .pulse-red::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            background-color: #f43f5e;
+            animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin-fast {
+            animation: spin-slow 0.8s linear infinite;
+        }
+    </style>
+</head>
+<body class="bg-navy-950 text-slate-100 font-sans antialiased min-h-screen pb-16 selection:bg-sky-500/30">
+
+    <!-- 頂部固定導覽與即時同步列 -->
+    <header class="sticky top-0 z-30 bg-navy-950/92 backdrop-blur-md border-b border-slate-800/80">
+        <div class="max-w-5xl mx-auto px-4 py-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-400 shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                            </svg>
+                        </span>
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+                            全球金融風險每日監控 APP (Application)
+                        </h1>
+                        <!-- 雲端自動爬蟲連線徽章 -->
+                        <span id="cloud-status-badge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            雲端自動爬蟲已連線
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1">
+                        最後同步時間：<span id="last-updated" class="text-slate-200 font-medium">初始化中...</span>
+                    </p>
+                </div>
+
+                <!-- 操作按鈕群組 -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-sync-api" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-[0.98] disabled:opacity-60 text-white text-xs sm:text-sm font-medium shadow-lg shadow-sky-900/30 transition-all cursor-pointer">
+                        <svg id="sync-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                        <span id="btn-sync-text">立即同步最新資料</span>
+                    </button>
+
+                    <button id="btn-open-cloud-settings" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] border border-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition-all cursor-pointer">
+                        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path>
+                        </svg>
+                        <span>雲端自動爬蟲設定</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="max-w-5xl mx-auto px-4 pt-5 space-y-5">
+
+        <!-- 即時資料來源同步主控台 (可展開/收合) -->
+        <section class="rounded-2xl bg-navy-900 border border-slate-800 overflow-hidden">
+            <button id="btn-toggle-console" type="button" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-800/40 transition-colors cursor-pointer">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span id="console-dot" class="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0"></span>
+                    <span class="text-xs sm:text-sm font-semibold text-slate-200 shrink-0">
+                        即時資料來源同步主控台
+                    </span>
+                    <span id="console-summary" class="text-xs text-slate-400 truncate">準備連線中...</span>
+                </div>
+                <svg id="console-chevron" class="w-4 h-4 text-slate-400 transition-transform shrink-0 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+            </button>
+            <div id="sync-console-body" class="hidden border-t border-slate-800/80 px-4 py-3 bg-slate-950/60 space-y-2 text-xs">
+                <div id="sync-logs" class="space-y-1.5 font-mono text-[11px] sm:text-xs text-slate-300">
+                    <!-- 由 JavaScript 動態更新各層連線狀態 -->
+                </div>
+                <p class="text-[11px] text-slate-400 pt-1.5 border-t border-slate-800/70 leading-relaxed">
+                    三層架構說明：Layer A 讀取您設定的雲端自動爬蟲 <code class="text-sky-300">data.json</code>（支援 GitHub Actions 每日自動更新）；Layer B 直接連線免金鑰且支援瀏覽器跨域之官方 API（Open ER-API、美國財政部 Fiscal Data API）；Layer C 保留各卡片本機手動校正紀錄。
+                </p>
+            </div>
+        </section>
+
+        <!-- 風險燈號總覽統計卡片 -->
+        <section aria-label="風險燈號總覽" class="grid grid-cols-3 gap-3">
+            <div class="rounded-2xl bg-rose-950/30 border border-rose-500/30 p-3.5 sm:p-4 flex flex-col justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="relative flex h-2.5 w-2.5 pulse-red">
+                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
+                    </span>
+                    <span class="text-xs sm:text-sm font-medium text-rose-300">紅燈警戒</span>
+                </div>
+                <div class="mt-2 flex items-baseline gap-1">
+                    <span id="count-red" class="text-2xl sm:text-3xl font-bold text-rose-400">0</span>
+                    <span class="text-xs text-rose-300/70">項</span>
+                </div>
+            </div>
+
+            <div class="rounded-2xl bg-amber-950/30 border border-amber-500/30 p-3.5 sm:p-4 flex flex-col justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex rounded-full h-2.5 w-2.5 bg-amber-400"></span>
+                    <span class="text-xs sm:text-sm font-medium text-amber-300">黃燈觀察</span>
+                </div>
+                <div class="mt-2 flex items-baseline gap-1">
+                    <span id="count-yellow" class="text-2xl sm:text-3xl font-bold text-amber-400">0</span>
+                    <span class="text-xs text-amber-300/70">項</span>
+                </div>
+            </div>
+
+            <div class="rounded-2xl bg-emerald-950/30 border border-emerald-500/30 p-3.5 sm:p-4 flex flex-col justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+                    <span class="text-xs sm:text-sm font-medium text-emerald-300">綠燈穩定</span>
+                </div>
+                <div class="mt-2 flex items-baseline gap-1">
+                    <span id="count-green" class="text-2xl sm:text-3xl font-bold text-emerald-400">0</span>
+                    <span class="text-xs text-emerald-300/70">項</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 篩選控制區 -->
+        <section class="rounded-2xl bg-navy-900 border border-slate-800 p-4 space-y-4">
+            <!-- 篩選 1：選擇風險模組 -->
+            <div>
+                <div class="text-xs sm:text-sm font-semibold text-slate-300 mb-2">
+                    選擇風險模組
+                </div>
+                <div id="module-filters" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div class="border-t border-slate-800/80"></div>
+
+            <!-- 篩選 2：篩選資料來源類型 -->
+            <div>
+                <div class="text-xs sm:text-sm font-semibold text-slate-300 mb-2">
+                    篩選資料來源類型
+                </div>
+                <div id="source-filters" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div class="border-t border-slate-800/80"></div>
+
+            <!-- 篩選 3：選擇更新頻率 -->
+            <div>
+                <div class="text-xs sm:text-sm font-semibold text-slate-300 mb-2">
+                    選擇更新頻率
+                </div>
+                <div id="freq-filters" class="flex flex-wrap gap-2"></div>
+            </div>
+        </section>
+
+        <!-- 指標卡片列表區 -->
+        <section aria-label="監控指標清單">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm sm:text-base font-bold text-white">
+                    監控指標明細
+                </h2>
+                <span id="visible-count" class="text-xs text-slate-400">顯示 26 / 26 項指標</span>
+            </div>
+            <div id="indicators-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+            <div id="empty-state" class="hidden rounded-2xl bg-navy-900 border border-slate-800 p-8 text-center">
+                <p class="text-sm text-slate-400">目前篩選條件下沒有符合的監控指標，請嘗試切換其他條件。</p>
+            </div>
+        </section>
+
+        <!-- 底部：事件與財報日曆觀察清單 -->
+        <section aria-label="事件與財報日曆觀察清單" class="rounded-2xl bg-navy-900 border border-slate-800 p-4 sm:p-5">
+            <div class="flex items-center gap-2 mb-4">
+                <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                </span>
+                <h2 class="text-base font-bold text-white">關鍵風險事件與財報觀察清單</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="rounded-xl bg-slate-950/70 border border-slate-800/90 p-3.5">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30">倒數 12 天</span>
+                        <span class="text-xs text-slate-400">2026/12/14</span>
+                    </div>
+                    <h3 class="text-sm font-semibold text-white mt-1.5">甲骨文 (Oracle) 最新財報公布</h3>
+                    <p class="text-xs text-slate-400 mt-1 leading-relaxed">重點檢視 AI (Artificial Intelligence) 資料中心資本支出規模與自由現金流缺口。</p>
+                </div>
+
+                <div class="rounded-xl bg-slate-950/70 border border-slate-800/90 p-3.5">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">持續監控</span>
+                        <span class="text-xs text-slate-400">事件觸發</span>
+                    </div>
+                    <h3 class="text-sm font-semibold text-white mt-1.5">甲骨文信評降評監控</h3>
+                    <p class="text-xs text-slate-400 mt-1 leading-relaxed">追蹤 S&P / Moody's 是否將其調降至垃圾債，防範投資級機構被迫拋售連鎖賣壓。</p>
+                </div>
+
+                <div class="rounded-xl bg-slate-950/70 border border-slate-800/90 p-3.5">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30">破產重組追蹤</span>
+                        <span class="text-xs text-slate-400">2026/11/24 聲請</span>
+                    </div>
+                    <h3 class="text-sm font-semibold text-white mt-1.5">次級放貸機構破產追蹤 (America's Car-Mart)</h3>
+                    <p class="text-xs text-slate-400 mt-1 leading-relaxed">觀察第 11 章破產重組與資產出售進度，防範其他非銀次級放貸商連鎖違約。</p>
+                </div>
+
+                <div class="rounded-xl bg-slate-950/70 border border-slate-800/90 p-3.5">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30">2027 Q1 焦點</span>
+                        <span class="text-xs text-slate-400">2027 年初</span>
+                    </div>
+                    <h3 class="text-sm font-semibold text-white mt-1.5">2027 年初 AI (Artificial Intelligence) 獲利變現大考</h3>
+                    <p class="text-xs text-slate-400 mt-1 leading-relaxed">檢驗雲端巨頭與 AI (Artificial Intelligence) 應用商能否兌現高基期獲利成長預期。</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 雲端自動爬蟲設定視窗 (Cloud Auto-Scraper Settings Modal) -->
+    <div id="cloud-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="cloud-modal-title">
+        <div class="bg-navy-900 border border-slate-700 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl">
+            <!-- Modal 標頭 -->
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path>
+                        </svg>
+                    </span>
+                    <div>
+                        <h3 id="cloud-modal-title" class="text-base sm:text-lg font-bold text-white">雲端自動爬蟲設定 (GitHub Actions)</h3>
+                        <p class="text-xs text-slate-400">連接您自己的免費雲端 <code class="text-sky-300">data.json</code>，實現每日自動爬蟲更新</p>
+                    </div>
+                </div>
+                <button id="cloud-modal-close" type="button" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer" aria-label="關閉設定視窗">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Modal 內容 -->
+            <div class="p-5 space-y-5 max-h-[82vh] overflow-y-auto">
+                <!-- 區塊 1：設定遠端 data.json 網址 -->
+                <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-4 space-y-3">
+                    <label for="cloud-json-url" class="block text-xs sm:text-sm font-semibold text-slate-200">
+                        遠端雲端 <code class="text-sky-400">data.json</code> 網址（支援 GitHub Raw 或 GitHub Pages）
+                    </label>
+                    <input id="cloud-json-url" type="url" class="w-full px-3.5 py-2.5 rounded-xl bg-navy-950 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" placeholder="https://raw.githubusercontent.com/你的帳號/你的倉庫/main/data.json">
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <button id="btn-save-cloud-url" type="button" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-medium transition-colors cursor-pointer">
+                            儲存並測試連線
+                        </button>
+                        <button id="btn-clear-cloud-url" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs sm:text-sm font-medium border border-slate-700 transition-colors cursor-pointer">
+                            清除設定
+                        </button>
+                    </div>
+                    <div id="cloud-test-result" class="hidden text-xs rounded-lg px-3 py-2 border"></div>
+                </div>
+
+                <!-- 區塊 2：一鍵下載／複製部署檔案 -->
+                <div class="space-y-3">
+                    <div>
+                        <h4 class="text-sm font-bold text-white">一鍵下載／複製免費雲端爬蟲部署檔案</h4>
+                        <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+                            在 GitHub 建立一個公開倉庫（Repository），將下方兩個檔案放入對應路徑，GitHub Actions 就會在每天台灣時間早上 07:00 自動抓取 Yahoo Finance、FRED 與官方 API 並更新 <code class="text-sky-300">data.json</code>。
+                        </p>
+                    </div>
+
+                    <!-- 檔案切換頁籤 -->
+                    <div class="flex gap-2">
+                        <button id="tab-py" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-600 text-white cursor-pointer">
+                            1. update_data.py
+                        </button>
+                        <button id="tab-yml" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 cursor-pointer">
+                            2. .github/workflows/daily_update.yml
+                        </button>
+                    </div>
+
+                    <!-- 程式碼預覽與操作按鈕 -->
+                    <div class="rounded-xl bg-slate-950 border border-slate-800 overflow-hidden">
+                        <div class="px-3.5 py-2.5 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                            <span id="deploy-file-path" class="text-xs font-mono text-sky-400">update_data.py</span>
+                            <div class="flex items-center gap-2">
+                                <button id="btn-copy-deploy" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors cursor-pointer">
+                                    複製程式碼
+                                </button>
+                                <button id="btn-download-deploy" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition-colors cursor-pointer">
+                                    下載檔案
+                                </button>
+                            </div>
+                        </div>
+                        <pre id="deploy-code-preview" class="p-3.5 text-[11px] font-mono text-slate-300 overflow-x-auto max-h-60 leading-relaxed"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 指標詳情與手動校正視窗 (Detail Modal) -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="bg-navy-900 border border-slate-700 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+            <!-- Modal 標頭 -->
+            <div class="px-5 py-4 border-b border-slate-800 flex items-start justify-between gap-3">
+                <div>
+                    <div id="modal-module" class="text-xs font-medium text-sky-400 mb-1"></div>
+                    <h3 id="modal-title" class="text-base sm:text-lg font-bold text-white leading-snug"></h3>
+                </div>
+                <button id="modal-close" type="button" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer" aria-label="關閉視窗">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Modal 內容 -->
+            <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+                <!-- 最新數值與來源 -->
+                <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-2.5">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <div class="text-xs text-slate-400">最新監控數值</div>
+                            <div id="modal-value" class="text-lg sm:text-xl font-bold text-white mt-0.5"></div>
+                        </div>
+                        <span id="modal-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold"></span>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs">
+                        <span id="modal-source-badge" class="font-medium"></span>
+                        <span id="modal-source-meta" class="text-slate-400"></span>
+                    </div>
+                </div>
+
+                <!-- 純 SVG 歷史走勢圖 -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span id="modal-chart-title" class="text-xs font-semibold text-slate-300">歷史走勢</span>
+                        <span id="modal-chart-unit" class="text-xs text-slate-400"></span>
+                    </div>
+                    <div id="modal-chart-container" class="w-full h-40 bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex items-center justify-center"></div>
+                </div>
+
+                <!-- 警戒門檻與風險說明 -->
+                <div class="space-y-2.5">
+                    <div class="rounded-xl bg-slate-800/40 border border-slate-800 p-3.5">
+                        <div class="text-xs font-semibold text-slate-300 mb-1">紅／黃／綠燈判定基準</div>
+                        <p id="modal-threshold" class="text-xs text-slate-200 leading-relaxed"></p>
+                    </div>
+                    <div class="rounded-xl bg-slate-800/40 border border-slate-800 p-3.5">
+                        <div class="text-xs font-semibold text-slate-300 mb-1">指標說明與最新動態</div>
+                        <p id="modal-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+                    </div>
+                </div>
+
+                <!-- 官方公開資料查核連結 -->
+                <div>
+                    <a id="modal-ref-link" href="#" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-400 text-xs sm:text-sm font-medium transition-colors">
+                        <span>前往官方公開資料來源查核 ↗</span>
+                    </a>
+                </div>
+
+                <!-- 本機手動校正面板 (localStorage) -->
+                <div class="rounded-xl bg-indigo-950/25 border border-indigo-500/30 p-4 space-y-3">
+                    <div class="text-xs font-semibold text-indigo-300">
+                        本機手動校正（儲存在瀏覽器，優先於雲端與預設值）
+                    </div>
+                    <div class="space-y-2.5">
+                        <div>
+                            <label for="override-value" class="block text-xs text-slate-300 mb-1">自訂最新數值文字</label>
+                            <input id="override-value" type="text" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" placeholder="例如：6.5%（Fitch 最新）">
+                        </div>
+                        <div>
+                            <label for="override-status" class="block text-xs text-slate-300 mb-1">自訂警戒燈號</label>
+                            <select id="override-status" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500">
+                                <option value="red">紅燈警戒</option>
+                                <option value="yellow">黃燈觀察</option>
+                                <option value="green">綠燈穩定</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-2 pt-1">
+                            <button id="btn-save-override" type="button" class="flex-1 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition-colors cursor-pointer">
+                                儲存手動校正
+                            </button>
+                            <button id="btn-reset-override" type="button" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition-colors cursor-pointer">
+                                重置為預設/雲端數值
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 浮動訊息提示框 (Toast，絕不使用 alert) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-800 border border-sky-500/40 text-white text-xs sm:text-sm font-medium shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+        <span id="toast-message">同步完成</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 常數與本機儲存鍵值
+        // ==========================================
+        const STORAGE_KEY = 'global_risk_monitor_overrides_v2';
+        const CLOUD_URL_KEY = 'global_risk_monitor_cloud_url_v1';
+
+        const MODULES = [
+            { id: 'all', label: '全部模組' },
+            { id: 'ai_debt', label: '模組一：AI (Artificial Intelligence) 債務預警' },
+            { id: 'ai_val', label: '模組二：AI (Artificial Intelligence) 估值算力' },
+            { id: 'subprime', label: '模組三：美國次級借貸' },
+            { id: 'india', label: '模組四：印度與資金輪動' }
+        ];
+
+        const SOURCE_TYPES = [
+            { id: 'all', label: '全部來源' },
+            { id: 'cloud', label: '☁️ 雲端爬蟲' },
+            { id: 'live', label: '🟢 官方 API' },
+            { id: 'snapshot', label: '🔵 公開基準' },
+            { id: 'manual', label: '🟣 本機自訂' }
+        ];
+
+        const FREQUENCIES = [
+            { id: 'all', label: '全部頻率' },
+            { id: 'daily', label: '每日更新' },
+            { id: 'periodic', label: '週期性公告' },
+            { id: 'event', label: '事件觸發' }
+        ];
+
+        const STATUS_CONFIG = {
+            red: {
+                label: '紅燈警戒',
+                badgeClass: 'bg-rose-500/15 text-rose-400 border border-rose-500/30',
+                dotClass: 'bg-rose-500',
+                strokeColor: '#f43f5e',
+                fillColor: 'rgba(244, 63, 94, 0.18)',
+                borderHover: 'hover:border-rose-500/50'
+            },
+            yellow: {
+                label: '黃燈觀察',
+                badgeClass: 'bg-amber-500/15 text-amber-400 border border-amber-500/30',
+                dotClass: 'bg-amber-400',
+                strokeColor: '#fbbf24',
+                fillColor: 'rgba(251, 191, 36, 0.18)',
+                borderHover: 'hover:border-amber-500/50'
+            },
+            green: {
+                label: '綠燈穩定',
+                badgeClass: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30',
+                dotClass: 'bg-emerald-400',
+                strokeColor: '#34d399',
+                fillColor: 'rgba(52, 211, 153, 0.18)',
+                borderHover: 'hover:border-emerald-500/50'
+            }
+        };
+
+        const SOURCE_BADGE_MAP = {
+            cloud: { text: '☁️ 雲端自動爬蟲', cls: 'text-emerald-300 bg-emerald-500/15 border border-emerald-500/35' },
+            live: { text: '🟢 官方即時 API', cls: 'text-teal-300 bg-teal-500/10 border border-teal-500/30' },
+            snapshot: { text: '🔵 公開權威基準 (2026/12)', cls: 'text-sky-400 bg-sky-500/10 border border-sky-500/30' },
+            manual: { text: '🟣 本機手動校正', cls: 'text-purple-400 bg-purple-500/10 border border-purple-500/30' }
+        };
+
+        // ==========================================
+        // 2. 26 項指標 2026/12 公開權威基準資料（具標準字串 ID）
+        // ==========================================
+        const BASE_INDICATORS = [
+            // --- 模組一：AI (Artificial Intelligence) 債務與違約預警 (6) ---
+            {
+                id: 'orcl_cds',
+                module: 'ai_debt',
+                moduleName: 'AI (Artificial Intelligence) 債務與違約預警',
+                title: '甲骨文 (Oracle) 5 年期 CDS (Credit Default Swap)',
+                displayValue: '316 bps（5 年隱含違約率 23%）',
+                status: 'red',
+                freq: 'daily',
+                freqLabel: '每日更新',
+                sourceType: 'snapshot',
+                sourceMeta: '公開債市報價／信用市場報導 (2026/12/01)',
+                refUrl: 'https://www.sec.gov/edgar/browse/?CIK=0001341439',
+                threshold: '紅燈：>250 bps｜黃燈：150–250 bps｜綠燈：<150 bps',
+                description: '一年前僅 76 bps，近期飆升至 316 bps，反映債市高度擔憂其舉債擴建資料中心之現金流錯配。',
+                historyLabel: '近 6 期 CDS 走勢（bps）',
+                unit: 'bps',
+                history: [76, 128, 175, 224, 278, 316]
+            },
+            {
+                id: 'coreweave_cds',
+                module: 'ai_debt',
+                moduleName: 'AI (Artificial Intelligence) 債務與違約預警',
+                title: 'CoreWeave 5 年期 CDS (Credit Default Swap)',
+                displayValue: '1,145 bps（5 年隱含違約率 61%）',
+                status: 'red',
+                freq: 'daily',
+                freqLabel: '每日更新',
+                sourceType: 'snapshot',
+                sourceMeta: '公開債市報價／信用市場報導 (2026/12/01)',
+                refUrl: 'https://www.sec.gov/edgar/searchedgar/companysearch',
+                threshold: '紅燈：>800 bps｜黃燈：400–800 bps｜綠燈：<400 bps',
+                description: '二線算力租賃商高度依賴債務融資採購 GPU (Graphics Processing Unit)，債市定價隱含 5 年內違約機率高達 61%。',
+                historyLabel: '近 6 期 CDS 走勢（bps）',
+                unit: 'bps',
+                history: [520, 680, 810, 940, 1060, 1145]
+            },
+            {
+                id: 'orcl_price',
+                module: 'ai_debt',
+                moduleName: 'AI (Artificial Intelligence) 債務與違約預警',
+                title: '甲骨文 (ORCL) 股價與市場壓力',
+                displayValue: '$109.45（單日 -0.89% / YTD -44.04%）',
+                status: 'red',
+                freq: 'daily',
+                freqLabel: '每日更新',
+                sourceType: 'snapshot',
+                sourceMeta: 'NYSE 收盤基準 (2026/12/01)',
+                refUrl: 'https://www.marketbeat.com/stocks/NYSE/ORCL/',
+                threshold: '紅燈：<$120 或 YTD 跌幅 >30%｜黃燈：$120–145｜綠燈：>$145',
+                description: '2026/12/01 收盤報 $109.45，年初至今累計重挫 44.04%，反映市場對其資本支出與債務壓力的擔憂。啟用雲端自動爬蟲後將每日自動更新。',
+                historyLabel: '近期股價走勢（美元）',
+                unit: '美元',
+                history: [168.5, 152.2, 138.4, 124.8, 110.43, 109.45]
+            },
+            {
+                id: 'ai_loan_discount',
+                module: 'ai_debt',
+                moduleName: 'AI (Artificial Intelligence) 債務與違約預警',
+                title: 'AI (Artificial Intelligence) 資料中心銀行貸款次級折價',
+                displayValue: '85 折（折價 -15%）',
+                status: 'red',
+                freq: 'event',
+                freqLabel: '事件觸發',
+                sourceType: 'snapshot',
+                sourceMeta: '公開金融媒體報導 (2026/12/01)',
+                refUrl: 'https://www.reuters.com/markets/',
+                threshold: '紅燈：折價 >10%｜黃燈：折價 5–10%｜綠燈：折價 <5%',
+                description: '市場傳出滙豐銀行 (HSBC) 等大型銀行於次級市場以 85 折折價拋售部分 AI (Artificial Intelligence) 資料中心貸款，顯示銀行端正加速降低曝險。',
+                historyLabel: '次級市場折價幅度（%）',
+                unit: '%',
+                history: [2, 4, 6, 9, 12, 15]
+            },
+            {
+                id: 'orcl_rating',
+                module: 'ai_debt',
+                moduleName: 'AI (Artificial Intelligence) 債務與違約預警',
+                title: '甲骨文信用評級監控',
+                displayValue: '投資級負面觀察（面臨降評垃圾債風險）',
+                status: 'yellow',
+                freq: 'event',
+                freqLabel: '事件觸發',
+                sourceType: 'snapshot',
+                sourceMeta: 'S&P / Moody\'s 公開評級動態 (2026/12/01)',
+                refUrl: 'https://www.spglobal.com/ratings/en/',
+                threshold: '紅燈：降評為垃圾債｜黃燈：投資級負面觀察｜綠燈：投資級穩定',
+                description: '防範信評機構將其調降為非投資級（垃圾債），否則規定僅能持有投資級債券的法人將被迫同步拋售。',
+                historyLabel: '評級風險壓力指數',
+                unit: '指數',
+                history: [1, 1, 1.5, 2, 2.5, 3]
+            },
+            {
+                id: 'bigtech_fcf',
+                module: 'ai_debt',
+                moduleName: 'AI (Artificial Intelligence) 債務與違約預警',
+                title: '科技巨頭自由現金流覆蓋率',
+                displayValue: '仍具數千億美元現金流緩衝（微軟 / Alphabet / Meta）',
+                status: 'green',
+                freq: 'periodic',
+                freqLabel: '週期性公告',
+                sourceType: 'snapshot',
+                sourceMeta: 'SEC EDGAR 2026 Q3 財報',
+                refUrl: 'https://www.sec.gov/edgar/searchedgar/companysearch',
+                threshold: '紅燈：自由現金流轉負｜黃燈：覆蓋率逼近 100%｜綠燈：正向充足緩衝',
+                description: '超大型科技巨頭帳上仍握有數千億美元自由現金流，是目前 AI (Artificial Intelligence) 債務鏈最核心的系統性緩衝墊。',
+                historyLabel: '近 6 季現金流緩衝指數',
+                unit: '指數',
+                history: [120, 118, 114, 110, 108, 105]
+            },
+
+            // --- 模組二：AI (Artificial Intelligence) 估值與算力基本面 (6) ---
+            {
+                id: 'nasdaq',
+                module: 'ai_val',
+                moduleName: 'AI (Artificial Intelligence) 估值與算力基本面',
+                title: '那斯達克綜合指數 (^IXIC)',
+                displayValue: '24,800.05（單日 +1.31%）',
+                status: 'yellow',
+                freq: 'daily',
+                freqLabel: '每日更新',
+                sourceType: 'snapshot',
+                sourceMeta: 'Nasdaq 收盤基準 (2026/12/01)',
+                refUrl: 'https://indexes.nasdaqomx.com/Index/History/COMP',
+                threshold: '紅燈：<22,500｜黃燈：22,500–25,500 高檔震盪｜綠燈：>25,500',
+                description: '2026/12/01 收盤報 24,800.05；11 月下旬一度吐回全年漲幅，目前處於估值與獲利拉鋸期。啟用雲端自動爬蟲後將每日自動更新。',
+                historyLabel: '近期點位走勢（點）',
+                unit: '點',
+                history: [24920, 24410, 23850, 22617.73, 24479.21, 24800.05]
+            },
+            {
+                id: 'ai_pe_premium',
+                module: 'ai_val',
+                moduleName: 'AI (Artificial Intelligence) 估值與算力基本面',
+                title: 'AI (Artificial Intelligence) 族群預估 P/E 溢價',
+                displayValue: '~0%（十年平均 30%）',
+                status: 'green',
+                freq: 'daily',
+                freqLabel: '每日更新',
+                sourceType: 'snapshot',
+                sourceMeta: 'RBC 財富管理報告 (2026/12/01)',
+                refUrl: 'https://www.rbcwealthmanagement.com/',
+                threshold: '紅燈：溢價 >40% 過熱｜黃燈：溢價 15–40%｜綠燈：溢價 <15% 估值修復',
+                description: '經過近期科技股修正後，AI (Artificial Intelligence) 族群相較 S&P 500 大盤的估值溢價幾乎歸零，倍數泡沫已明顯降溫。',
+                historyLabel: '預估 P/E 溢價收斂趨勢（%）',
+                unit: '%',
+                history: [30, 24, 18, 12, 5, 1]
+            },
+            {
+                id: 'h100_rental',
+                module: 'ai_val',
+                moduleName: 'AI (Artificial Intelligence) 估值與算力基本面',
+                title: 'Nvidia H100 GPU (Graphics Processing Unit) 雲端租賃價',
+                displayValue: '今年累計上漲 +35%',
+                status: 'green',
+                freq: 'daily',
+                freqLabel: '每日更新',
+                sourceType: 'snapshot',
+                sourceMeta: 'BlackRock 報告 (2026/12/01)',
+                refUrl: 'https://www.blackrock.com/corporate/insights/blackrock-investment-institute',
+                threshold: '紅燈：年減逾 15%｜黃燈：持平或微跌｜綠燈：維持正成長',
+                description: '實體算力租賃報價今年以來仍大幅上漲約 35%，印證底層 AI (Artificial Intelligence) 算力需求依然供不應求。',
+                historyLabel: '今年以來租賃價格累計漲幅（%）',
+                unit: '%',
+                history: [12, 18, 22, 27, 31, 35]
+            },
+            {
+                id: 'eps_growth',
+                module: 'ai_val',
+                moduleName: 'AI (Artificial Intelligence) 估值與算力基本面',
+                title: '市場預期企業獲利成長率',
+                displayValue: '2026 Q4: 28% / 2027: 17%',
+                status: 'yellow',
+                freq: 'periodic',
+                freqLabel: '週期性公告',
+                sourceType: 'snapshot',
+                sourceMeta: 'FactSet / 市場共識 (2026/12/01)',
+                refUrl: 'https://insight.factset.com/',
+                threshold: '紅燈：大幅下修至個位數｜黃燈：高基期面臨下修檢驗｜綠燈：持續上修',
+                description: '在高基期背景下，投資人對 2027 年能否維持雙位數獲利成長抱持高度觀望，需等待財報季驗證。',
+                historyLabel: '2026 Q4 預期獲利成長率（%）',
+                unit: '%',
+                history: [32, 31, 30, 29, 28.5, 28]
+            },
+            {
+                id: 'cloud_rev_yoy',
+                module: 'ai_val',
+                moduleName: 'AI (Artificial Intelligence) 估值與算力基本面',
+                title: '三大雲端巨頭營收年增率',
+                displayValue: '+56%（2026 Q3）',
+                status: 'green',
+                freq: 'periodic',
+                freqLabel: '週期性公告',
+                sourceType: 'snapshot',
+                sourceMeta: 'BlackRock / 企業 2026 Q3 財報',
+                refUrl: 'https://www.sec.gov/edgar/searchedgar/companysearch',
+                threshold: '紅燈：<20%｜黃燈：20–35%｜綠燈：>35% 加速成長',
+                description: '2026 年第三季三大雲端服務商營收年增率加速至 56%，顯示基礎建設投資正轉化為實質營收。',
+                historyLabel: '近 6 季營收年增率（%）',
+                unit: '%',
+                history: [34, 38, 42, 47, 51, 56]
+            },
+            {
+                id: 'sp500_earnings_gap',
+                module: 'ai_val',
+                moduleName: 'AI (Artificial Intelligence) 估值與算力基本面',
+                title: 'S&P 500 帳面與調整後獲利落差',
+                displayValue: '$5,590 億美元',
+                status: 'red',
+                freq: 'periodic',
+                freqLabel: '週期性公告',
+                sourceType: 'snapshot',
+                sourceMeta: 'New Constructs (2026/12/01)',
+                refUrl: 'https://www.newconstructs.com/',
+                threshold: '紅燈：>$4,000 億｜黃燈：$2,000–4,000 億｜綠燈：<$2,000 億',
+                description: '包含資產負債表外 AI (Artificial Intelligence) 租賃承諾 3,280 億美元，以及未上市 AI (Artificial Intelligence) 投資未實現收益 2,310 億美元。',
+                historyLabel: '近 6 季獲利落差趨勢（億美元）',
+                unit: '億美元',
+                history: [2800, 3300, 3950, 4400, 5020, 5590]
+            },
+
+            // --- 模組三：美國次級借貸與底層消費信貸 (9) ---
+            {
+                id: 'bizd',
+                module: 'subprime',
+                moduleName: '美國次級借貸與底層消費信貸',
+                title: '私募信貸 ETF (BIZD)',
+                displayValue: '$12.27（單日 -0.81% / 距高點回落 ~19%）',
+                status: 'yellow',
+                freq: 'daily',
+                freqLabel: '每日更新',
+                sourceType: 'snapshot',
+                sourceMeta: 'NYSE Arca 收盤基準 (2026/12/01)',
+                refUrl: 'https://www.nyse.com/quote/ARCX:BIZD',
+                threshold: '紅燈：<$11.50｜黃燈：$11.50–13.50 利差擴大｜綠燈：>$13.50',
+                description: '2026/12/01 收盤報 $12.27，反映私募信貸基金資金流出與信用利差擴大壓力。啟用雲端自動爬蟲後將每日自動更新。',
+                historyLabel: 'BIZD 近期價格走勢（美元）',
+                unit: '美元',
+                history: [15.12, 14.40, 13.85, 13.10, 12.37, 12.27]
+            },
+            {
+                id: 'subprime_abs_vol',
+                module: 'subprime',
+                moduleName: '美國次級借貸與底層消費信貸',
+                title: '非優質車貸 ABS (Asset-Backed Securities) 累計發行量',
+                displayValue: '$413 億美元（年減 1.7%）',
+                status: 'yellow',
+                freq: 'periodic',
+                freqLabel: '週期性公告',
+                sourceType: 'snapshot',
+                sourceMeta: 'Fitch / 債市公開統計 (2026/12/01)',
+                refUrl: 'https://www.fitchratings.com/',
+                threshold: '紅燈：年減逾 20%（買盤枯竭）｜黃燈：微幅下滑｜綠燈：穩定成長',
+                description: '華爾街機構投資人目前仍願意承接高收益車貸 ABS，資金鏈尚未斷裂，但需密切防範買盤縮手。',
+                historyLabel: '年內累計發行進度（億美元）',
+                unit: '億美元',
+                history: [120, 185, 245, 310, 368, 413]
+            },
+            {
+                id: 'subprime_auto_rate',
+                module: 'subprime',
+                moduleName: '美國次級借貸與底層消費信貸',
+                title: '次級新車／二手車貸款利率',
+                displayValue: '新車 13%~15% / 二手車 >19%',
+                status: 'red',
+                freq: 'periodic',
+                freqLabel: '週期性公告',
+                sourceType: 'snapshot',
+                sourceMeta: 'FRED / 公開車貸利率統計 (2026/12/01)',
+                refUrl: 'https://fred.stlouisfed.org/series/RIFLPBCIANM60NM',
+                threshold: '紅燈：二手車利率 >18%｜黃燈：14–18%｜綠燈：<14%',
+                description: '極端高利率疊加高車價，已使美國低收入族群每月還款壓力逼近極限。',
+                historyLabel: '次級二手車平均利率（%）',
+                unit: '%',
+                history: [16.5, 17.1, 17.8, 18.4, 18.9, 19.2]
+            },
+            {
+                id: 'subprime_auto_60d',
+                module: 'subprime',
+                moduleName: '美國次級借貸與底層消費信貸',
+                title: '美國次級車貸 60 天以上逾期率',
+                displayValue: '6.3%（已突破 2008 年金融海嘯高點）',
+                status: 'red',
+                freq: 'periodic',
+                freqLabel: '週期性公告',
+                sourceType: 'snapshot',
+                sourceMeta: '惠譽 Fitch Ratings (2026/11)',
+                refUrl: 'https://www.fitchratings.com/',
+                threshold: '紅燈：>6.0%｜黃燈：4.5–6.0%｜綠燈：<4.5%',
+                description: '2026 年 10 月數據攀升至 6.3%，正式超越 2008 年金融海嘯時期高點，為底層消費信貸最顯著紅燈。',
+                historyLabel: '近 6 個月逾期率（%）',
+                unit: '%',
+                history: [5.4, 5.6, 5.8, 5.9, 6.1, 6.3]
+            },
+            {
+                id: 'prime_auto_delinq',
+                module: 'subprime',
+                moduleName: '美國次級借貸與底層消費信貸',
+                title: '美國優質車貸逾期率',
+                displayValue: '0.5%（與次級差距超十倍，K 型分化）',
+                status: 'green',
+                freq: 'periodic',
+                freqLabel: '週期性公告',
+                sourceType: 'snapshot',
+                sourceMeta: '惠譽 Fitch Ratings (2026/11)',
+                refUrl: 'https://www.fitchratings.com/',
+                threshold: '紅燈：>1.5%｜黃燈：0.8–1.5%｜綠燈：<0.8%',
+                description: '優質借款人還款能力依然穩健，顯示違約危機目前呈現極端 K 型分化，尚未全面擴散至中產階級。',
+                historyLabel: '近 6 個月優質車貸逾期率（%）',
+                unit: '%',
+                history: [0.45, 0.46, 0.48, 0.49, 0.50, 0.50]
+            },
+            {
+                id: 'subprime_auto_share',
+                module: 'subprime',
+                moduleName: '美國次級借貸與底層消費信貸',
+                title: '次級借款人車貸占比',
+                displayValue: '17.4%（非銀機構放寬標準搶市）',
+                status: 'yellow',
+                freq: 'periodic',
+                freqLabel: '週期性公告',
+                sourceType: 'snapshot',
+                sourceMeta: '美國車貸公開統計 (2026 Q3)',
+                refUrl: 'https://www.newyorkfed.org/microeconomics/hhdc',
+                threshold: '紅燈：>20% 風險過度集中｜黃燈：16–20%｜綠燈：<16%',
+                description: '傳統銀行收傘退場，但車廠附屬金融與非銀次級放貸機構反而放寬標準搶市，推升次級放貸占比。',
+                historyLabel: '近 6 期次級放貸占比（%）',
+                unit: '%',
+                history: [15.8, 16.0, 16.3, 16.7, 17.1, 17.4]
+            },
+            {
+                id: 'us_bankruptcy',
+                module: 'subprime',
+                moduleName: '美國次級借貸與底層消費信貸',
+                title: '美國個人破產申請年增率',
+                displayValue: 'Ch.7 +9% / Ch.13 +4%',
+                status: 'red',
+                freq: 'periodic',
+                freqLabel: '週期性公告',
+                sourceType: 'snapshot',
+                sourceMeta: 'U.S. Courts 公開統計 (2026/09)',
+                refUrl: 'https://www.uscourts.gov/statistics-reports',
+                threshold: '紅燈：Ch.7 年增 >8%｜黃燈：3–8%｜綠燈：<3%',
+                description: '清算型破產（第 7 章）申請量顯著攀升，顯示債務壓力已實質傳導至法院破產案件。',
+                historyLabel: '第 7 章破產年增率（%）',
+                unit: '%',
+                history: [4.2, 5.1, 6.0, 7.2, 8.1, 9.0]
+            },
+            {
+                id: 'auto_insurance',
+                module: 'subprime',
+                moduleName: '美國次級借貸與底層消費信貸',
+                title: '汽車保險費五年漲幅',
+                displayValue: '近五年累計上漲 +50%',
+                status: 'red',
+                freq: 'periodic',
+                freqLabel: '週期性公告',
+                sourceType: 'snapshot',
+                sourceMeta: '美國勞工統計局 BLS CPI (FRED)',
+                refUrl: 'https://fred.stlouisfed.org/series/CUSR0000SETE',
+                threshold: '紅燈：五年漲幅 >40%｜黃燈：20–40%｜綠燈：<20%',
+                description: '剛性支出的汽車保費暴漲大幅擠壓低收入家庭可支配所得，成為推升車貸違約的關鍵推手。',
+                historyLabel: '近 5 年累計漲幅（%）',
+                unit: '%',
+                history: [10, 18, 28, 37, 44, 50]
+            },
+            {
+                id: 'us_fed_debt',
+                module: 'subprime',
+                moduleName: '美國次級借貸與底層消費信貸',
+                title: '美國家庭總債務與聯邦總債務即時 API',
+                displayValue: '家庭債務 $19.1 兆（2026 Q3）',
+                status: 'yellow',
+                freq: 'daily',
+                freqLabel: '每日更新',
+                sourceType: 'snapshot',
+                sourceMeta: 'NY Fed / 美國財政部官方 API 準備連線...',
+                refUrl: 'https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/',
+                threshold: '紅燈：家庭債務 >$20 兆且違約全面擴散｜黃燈：$18–20 兆｜綠燈：<$18 兆',
+                description: '2026 年第三季美國家庭總債務達 19.1 兆美元（NY Fed）；系統同時連線美國財政部官方 Fiscal Data API，即時更新聯邦總債務。',
+                historyLabel: '近 6 季家庭總債務（兆美元）',
+                unit: '兆美元',
+                history: [17.7, 18.0, 18.3, 18.6, 18.9, 19.1]
+            },
+
+            // --- 模組四：印度股市與全球資金輪動 (5) ---
+            {
+                id: 'india_fii_flow',
+                module: 'india',
+                moduleName: '印度股市與全球資金輪動',
+                title: '印度外資單月淨流入',
+                displayValue: '>$120 億美元（11 月避險資金回流）',
+                status: 'green',
+                freq: 'daily',
+                freqLabel: '每日更新',
+                sourceType: 'snapshot',
+                sourceMeta: 'NSDL 公開外資統計 (2026/12/01)',
+                refUrl: 'https://www.fpi.nsdl.co.in/',
+                threshold: '紅燈：單月大幅淨流出｜黃燈：資金觀望持平｜綠燈：顯著淨流入',
+                description: '2026 年 11 月外資大舉淨流入逾 120 億美元，印度股市成為全球 AI (Artificial Intelligence) 科技股賣壓下的資金避風港。',
+                historyLabel: '11 月累計外資淨流入（億美元）',
+                unit: '億美元',
+                history: [18, 36, 58, 82, 105, 122]
+            },
+            {
+                id: 'brent_oil',
+                module: 'india',
+                moduleName: '印度股市與全球資金輪動',
+                title: '布蘭特原油 (BZ=F)',
+                displayValue: '$94.53 / 桶（較一月前回落 ~19%）',
+                status: 'green',
+                freq: 'daily',
+                freqLabel: '每日更新',
+                sourceType: 'snapshot',
+                sourceMeta: '國際油價收盤基準 (2026/12/01)',
+                refUrl: 'https://tradingeconomics.com/commodity/brent-crude-oil',
+                threshold: '紅燈：>$110 衝擊印度通膨｜黃燈：$100–110｜綠燈：<$100 減輕進口壓力',
+                description: '2026/12/01 報 $94.53/桶，大幅減輕原油淨進口國印度的通膨與經常帳壓力。啟用雲端自動爬蟲後將每日自動更新。',
+                historyLabel: '近 30 天油價走勢（美元/桶）',
+                unit: '美元/桶',
+                history: [117.21, 111.8, 106.2, 100.4, 90.43, 94.53]
+            },
+            {
+                id: 'usdinr',
+                module: 'india',
+                moduleName: '印度股市與全球資金輪動',
+                title: '印度盧比兌美元 (USD/INR)',
+                displayValue: '92.38 INR/USD',
+                status: 'yellow',
+                freq: 'daily',
+                freqLabel: '每日更新',
+                sourceType: 'snapshot',
+                sourceMeta: 'Open ER-API 準備連線...',
+                refUrl: 'https://www.frankfurter.app/',
+                threshold: '紅燈：>95.5 急貶｜黃燈：91.5–95.5 區間觀察｜綠燈：<91.5 強勢升值',
+                description: '由 Open ER-API 即時抓取最新匯率，並搭配歐洲央行 Frankfurter API 追蹤 30 日走勢；油價下跌與外資湧入共同支撐盧比表現。',
+                historyLabel: '近 30 天匯率走勢（INR/USD）',
+                unit: 'INR/USD',
+                history: [94.73, 94.25, 93.80, 93.35, 92.80, 92.38]
+            },
+            {
+                id: 'sensex',
+                module: 'india',
+                moduleName: '印度股市與全球資金輪動',
+                title: '印度孟買敏感指數 (BSE Sensex ^BSESN)',
+                displayValue: '84,483.08（近一月大漲 13.46%）',
+                status: 'green',
+                freq: 'daily',
+                freqLabel: '每日更新',
+                sourceType: 'snapshot',
+                sourceMeta: 'BSE 收盤基準 (2026/12/01)',
+                refUrl: 'https://www.bseindia.com/',
+                threshold: '紅燈：<76,000｜黃燈：76,000–80,000｜綠燈：>80,000 強勢領跑',
+                description: '2026/12/01 收盤報 84,483.08，近一個月累計大漲 13.46%，在全球主要股市中表現領跑。啟用雲端自動爬蟲後將每日自動更新。',
+                historyLabel: '近 30 天 Sensex 走勢（點）',
+                unit: '點',
+                history: [74460, 77200, 79850, 82100, 85018, 84483.08]
+            },
+            {
+                id: 'rbi_rate_earnings',
+                module: 'india',
+                moduleName: '印度股市與全球資金輪動',
+                title: '全球基金印度權重與央行降息',
+                displayValue: '持股歷史偏低 / 年內降息 125 bps',
+                status: 'green',
+                freq: 'event',
+                freqLabel: '事件觸發',
+                sourceType: 'snapshot',
+                sourceMeta: 'Reserve Bank of India / BSE 財報 (2026/12/01)',
+                refUrl: 'https://www.rbi.org.in/',
+                threshold: '紅燈：轉向升息或外資撤出｜黃燈：暫停降息觀望｜綠燈：寬鬆週期與低檔回補',
+                description: '全球基金對印度持股仍處歷史偏低水位，搭配印度央行年內累計降息 125 bps 與四年最強企業獲利增速，持續吸引回補買盤。',
+                historyLabel: '年內累計降息進度（bps）',
+                unit: 'bps',
+                history: [25, 50, 75, 100, 100, 125]
+            }
+        ];
+
+        // ==========================================
+        // 3. 內建 GitHub Actions 部署檔案範本
+        // ==========================================
+        const DEPLOY_TEMPLATES = {
+            py: {
+                filename: 'update_data.py',
+                path: 'update_data.py',
+                content: `import json
+import datetime
+import requests
+import yfinance as yf
+
+def fetch_yf(symbol, period="1mo"):
+    try:
+        ticker = yf.Ticker(symbol)
+        hist = ticker.history(period=period)
+        if hist.empty:
+            return None
+        closes = [round(float(x), 2) for x in hist["Close"].dropna().tolist()]
+        last_price = closes[-1]
+        prev_price = closes[-2] if len(closes) >= 2 else last_price
+        pct = ((last_price - prev_price) / prev_price * 100) if prev_price else 0.0
+        return {"price": last_price, "pct": round(pct, 2), "history": closes[-12:]}
+    except Exception as e:
+        print(f"[WARN] yfinance {symbol} failed: {e}")
+        return None
+
+def fetch_er_usdinr():
+    try:
+        r = requests.get("https://open.er-api.com/v6/latest/USD", timeout=10).json()
+        rate = float(r["rates"]["INR"])
+        return round(rate, 2)
+    except Exception as e:
+        print(f"[WARN] Open ER-API failed: {e}")
+        return None
+
+def fetch_us_fed_debt():
+    try:
+        url = "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny?sort=-record_date&page[size]=1"
+        r = requests.get(url, timeout=10).json()
+        row = r["data"][0]
+        trillions = round(float(row["tot_pub_debt_out_amt"]) / 1e12, 2)
+        return trillions, row["record_date"]
+    except Exception as e:
+        print(f"[WARN] Treasury API failed: {e}")
+        return None, None
+
+def main():
+    now_str = datetime.datetime.utcnow().strftime("%Y/%m/%d %H:%M UTC")
+    indicators = {}
+
+    # 1. 甲骨文 (ORCL)
+    orcl = fetch_yf("ORCL")
+    if orcl:
+        st = "red" if orcl["price"] < 120 else ("yellow" if orcl["price"] < 145 else "green")
+        indicators["orcl_price"] = {
+            "value": f"\${orcl['price']:.2f}（單日 {orcl['pct']:+.2f}%）",
+            "status": st,
+            "history": orcl["history"],
+            "sourceNote": f"雲端自動爬蟲 Yahoo Finance ({now_str})"
+        }
+
+    # 2. 那斯達克綜合指數 (^IXIC)
+    ixic = fetch_yf("^IXIC")
+    if ixic:
+        st = "red" if ixic["price"] < 22500 else ("yellow" if ixic["price"] < 25500 else "green")
+        indicators["nasdaq"] = {
+            "value": f"{ixic['price']:,.2f}（單日 {ixic['pct']:+.2f}%）",
+            "status": st,
+            "history": ixic["history"],
+            "sourceNote": f"雲端自動爬蟲 Yahoo Finance ({now_str})"
+        }
+
+    # 3. 私募信貸 ETF (BIZD)
+    bizd = fetch_yf("BIZD")
+    if bizd:
+        st = "red" if bizd["price"] < 11.5 else ("yellow" if bizd["price"] < 13.5 else "green")
+        indicators["bizd"] = {
+            "value": f"\${bizd['price']:.2f}（單日 {bizd['pct']:+.2f}%）",
+            "status": st,
+            "history": bizd["history"],
+            "sourceNote": f"雲端自動爬蟲 Yahoo Finance ({now_str})"
+        }
+
+    # 4. 布蘭特原油 (BZ=F)
+    brent = fetch_yf("BZ=F")
+    if brent:
+        st = "red" if brent["price"] > 110 else ("yellow" if brent["price"] > 100 else "green")
+        indicators["brent_oil"] = {
+            "value": f"\${brent['price']:.2f} / 桶（單日 {brent['pct']:+.2f}%）",
+            "status": st,
+            "history": brent["history"],
+            "sourceNote": f"雲端自動爬蟲 Yahoo Finance ({now_str})"
+        }
+
+    # 5. 印度孟買敏感指數 (^BSESN)
+    sensex = fetch_yf("^BSESN")
+    if sensex:
+        st = "red" if sensex["price"] < 76000 else ("yellow" if sensex["price"] < 80000 else "green")
+        indicators["sensex"] = {
+            "value": f"{sensex['price']:,.2f}（單日 {sensex['pct']:+.2f}%）",
+            "status": st,
+            "history": sensex["history"],
+            "sourceNote": f"雲端自動爬蟲 Yahoo Finance ({now_str})"
+        }
+
+    # 6. USD/INR 匯率
+    inr = fetch_er_usdinr()
+    if inr:
+        st = "red" if inr > 95.5 else ("yellow" if inr > 91.5 else "green")
+        indicators["usdinr"] = {
+            "value": f"{inr:.2f} INR/USD",
+            "status": st,
+            "sourceNote": f"雲端自動爬蟲 Open ER-API ({now_str})"
+        }
+
+    # 7. 美國聯邦總債務 (Treasury API)
+    debt_t, rec_date = fetch_us_fed_debt()
+    if debt_t:
+        indicators["us_fed_debt"] = {
+            "value": f"家庭 $19.1 兆 / 聯邦 \${debt_t} 兆",
+            "status": "yellow",
+            "sourceNote": f"美國財政部官方 API ({rec_date})"
+        }
+
+    output = {
+        "updated_at": now_str,
+        "indicators": indicators
+    }
+    with open("data.json", "w", encoding="utf-8") as f:
+        json.dump(output, f, ensure_ascii=False, indent=2)
+    print(f"Successfully updated data.json with {len(indicators)} indicators.")
+
+if __name__ == "__main__":
+    main()
+`
+            },
+            yml: {
+                filename: 'daily_update.yml',
+                path: '.github/workflows/daily_update.yml',
+                content: `name: Daily Financial Risk Auto-Scraper
+
+on:
+  schedule:
+    # 每天 UTC 23:00 執行（相當於台灣時間每日早上 07:00）
+    - cron: '0 23 * * *'
+  workflow_dispatch: # 允許於 GitHub 網頁手動一鍵觸發
+
+permissions:
+  contents: write
+
+jobs:
+  scrape-and-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install yfinance requests
+
+      - name: Run auto-scraper script
+        run: python update_data.py
+
+      - name: Commit and push updated data.json
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add data.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: auto-update financial risk data.json" && git push)
+`
+            }
+        };
+
+        // ==========================================
+        // 4. 狀態變數與本機儲存工具
+        // ==========================================
+        let indicators = JSON.parse(JSON.stringify(BASE_INDICATORS));
+        let activeModule = 'all';
+        let activeSource = 'all';
+        let activeFreq = 'all';
+        let currentModalId = null;
+        let currentDeployTab = 'py';
+        let syncLogs = [];
+
+        function loadOverrides() {
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveOverrides(map) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+            } catch (e) {}
+        }
+
+        function loadCloudUrl() {
+            try {
+                return (localStorage.getItem(CLOUD_URL_KEY) || '').trim();
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function saveCloudUrl(url) {
+            try {
+                if (url) localStorage.setItem(CLOUD_URL_KEY, url);
+                else localStorage.removeItem(CLOUD_URL_KEY);
+            } catch (e) {}
+        }
+
+        function applyOverridesToIndicators() {
+            const overrides = loadOverrides();
+            indicators.forEach(item => {
+                if (overrides[item.id]) {
+                    item.displayValue = overrides[item.id].displayValue;
+                    item.status = overrides[item.id].status;
+                    item.sourceType = 'manual';
+                    item.sourceMeta = `本機手動校正 (${overrides[item.id].updatedAt})`;
+                }
+            });
+        }
+
+        // ==========================================
+        // 5. 三層資料同步引擎 (Layer A 雲端 JSON + Layer B 原生官方 API + Layer C 本機校正)
+        // ==========================================
+        async function fetchWithTimeout(url, timeoutMs = 6500) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                const res = await fetch(url, { signal: controller.signal });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return await res.json();
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        function formatNowStr() {
+            const d = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        function getDateDaysAgoISO(days) {
+            const d = new Date();
+            d.setDate(d.getDate() - days);
+            return d.toISOString().split('T')[0];
+        }
+
+        // Layer A: 讀取遠端雲端自動爬蟲 data.json
+        async function syncCloudJson() {
+            const cloudUrl = loadCloudUrl();
+            const badge = document.getElementById('cloud-status-badge');
+            if (!cloudUrl) {
+                badge.classList.add('hidden');
+                return { ok: false, count: 0, msg: '⚪ [Layer A] 尚未設定雲端 data.json（可點擊上方「雲端自動爬蟲設定」啟用）' };
+            }
+
+            try {
+                const sep = cloudUrl.includes('?') ? '&' : '?';
+                const data = await fetchWithTimeout(`${cloudUrl}${sep}t=${Date.now()}`, 7000);
+                if (!data || typeof data.indicators !== 'object') {
+                    throw new Error('JSON 格式缺少 indicators 欄位');
+                }
+                let updatedCount = 0;
+                const cloudTime = data.updated_at || formatNowStr();
+
+                Object.entries(data.indicators).forEach(([key, payload]) => {
+                    const target = indicators.find(i => i.id === key);
+                    if (target && payload) {
+                        if (payload.value) target.displayValue = payload.value;
+                        if (['red', 'yellow', 'green'].includes(payload.status)) target.status = payload.status;
+                        if (Array.isArray(payload.history) && payload.history.length >= 2) {
+                            target.history = payload.history;
+                        }
+                        target.sourceType = 'cloud';
+                        target.sourceMeta = payload.sourceNote || `雲端自動爬蟲 (${cloudTime})`;
+                        updatedCount++;
+                    }
+                });
+
+                badge.classList.remove('hidden');
+                return {
+                    ok: true,
+                    count: updatedCount,
+                    msg: `☁️ [Layer A] 雲端自動爬蟲連線成功：更新 ${updatedCount} 項指標（資料時間 ${cloudTime}）`
+                };
+            } catch (e) {
+                badge.classList.add('hidden');
+                return {
+                    ok: false,
+                    count: 0,
+                    msg: `⚠️ [Layer A] 雲端 data.json 讀取失敗 (${e.message})，自動切換至官方 API 與公開基準`
+                };
+            }
+        }
+
+        // Layer B-1: Open ER-API (原生 CORS) + Frankfurter 靜默補齊 30 日走勢
+        async function syncUsdInr() {
+            const target = indicators.find(i => i.id === 'usdinr');
+            if (!target) return { ok: false, msg: '' };
+
+            const nowStr = formatNowStr();
+            try {
+                const startDate = getDateDaysAgoISO(30);
+                const [erData, histData] = await Promise.all([
+                    fetchWithTimeout('https://open.er-api.com/v6/latest/USD', 6000),
+                    fetchWithTimeout(`https://api.frankfurter.app/${startDate}..?from=USD&to=INR`, 5000).catch(() => null)
+                ]);
+
+                const rate = erData?.rates?.INR;
+                if (typeof rate === 'number') {
+                    let changeText = '';
+                    if (histData && histData.rates) {
+                        const dates = Object.keys(histData.rates).sort();
+                        const series = dates.map(dt => histData.rates[dt].INR).filter(v => typeof v === 'number');
+                        if (series.length >= 2) {
+                            target.history = series.slice(-15);
+                            const pct = ((rate - series[0]) / series[0]) * 100;
+                            changeText = `（近 30 天 ${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%）`;
+                        }
+                    }
+                    target.displayValue = `${rate.toFixed(2)} INR/USD${changeText}`;
+                    target.status = rate > 95.5 ? 'red' : (rate > 91.5 ? 'yellow' : 'green');
+                    target.sourceType = 'live';
+                    target.sourceMeta = `Open ER-API 即時匯率 (${nowStr})`;
+                    return { ok: true, msg: `✅ [Layer B] Open ER-API (USD/INR): 連線成功 (${rate.toFixed(2)} INR/USD)` };
+                }
+            } catch (e) {}
+            return { ok: false, msg: `🔵 [Layer B] USD/INR：維持公開基準 (92.38 INR/USD)` };
+        }
+
+        // Layer B-2: 美國財政部官方 Fiscal Data API (原生 CORS)
+        async function syncTreasuryDebt() {
+            const target = indicators.find(i => i.id === 'us_fed_debt');
+            if (!target) return { ok: false, msg: '' };
+
+            const nowStr = formatNowStr();
+            try {
+                const url = 'https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny?sort=-record_date&page[size]=1';
+                const data = await fetchWithTimeout(url, 6000);
+                const row = data?.data?.[0];
+                if (row && row.tot_pub_debt_out_amt) {
+                    const debtTrillions = (parseFloat(row.tot_pub_debt_out_amt) / 1e12).toFixed(2);
+                    const recDate = row.record_date;
+                    target.displayValue = `家庭 $19.1 兆 / 聯邦 $${debtTrillions} 兆`;
+                    target.sourceType = 'live';
+                    target.sourceMeta = `美國財政部官方 API (${recDate})`;
+                    target.description = `2026 年第三季美國家庭總債務達 19.1 兆美元（NY Fed）。美國聯邦總債務最新報 $${debtTrillions} 兆美元（資料日 ${recDate}，同步於 ${nowStr}）。`;
+                    return { ok: true, msg: `✅ [Layer B] 美國財政部官方 API (聯邦總債務): 連線成功 ($${debtTrillions} 兆美元，資料日 ${recDate})` };
+                }
+            } catch (e) {}
+            return { ok: false, msg: `🔵 [Layer B] 美國財政部總債務：維持公開基準` };
+        }
+
+        async function runFullSync(isUserTriggered = false) {
+            const btn = document.getElementById('btn-sync-api');
+            const icon = document.getElementById('sync-icon');
+            const btnText = document.getElementById('btn-sync-text');
+            const summaryEl = document.getElementById('console-summary');
+            const dotEl = document.getElementById('console-dot');
+
+            btn.disabled = true;
+            icon.classList.add('animate-spin-fast');
+            btnText.textContent = '同步中...';
+            summaryEl.textContent = '正在連線同步...';
+            dotEl.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0';
+
+            // 每次同步從乾淨的公開權威基準開始疊加 Layer A -> Layer B -> Layer C
+            indicators = JSON.parse(JSON.stringify(BASE_INDICATORS));
+            syncLogs = [`[${formatNowStr()}] 開始執行三層金融風險資料同步...`];
+            renderSyncConsole();
+
+            const [cloudRes, inrRes, treasuryRes] = await Promise.all([
+                syncCloudJson(),
+                syncUsdInr(),
+                syncTreasuryDebt()
+            ]);
+
+            // Layer C: 重新套用本機手動校正（最高優先權）
+            applyOverridesToIndicators();
+
+            syncLogs.push(cloudRes.msg);
+            syncLogs.push(inrRes.msg);
+            syncLogs.push(treasuryRes.msg);
+
+            const liveCount = (inrRes.ok ? 1 : 0) + (treasuryRes.ok ? 1 : 0);
+            document.getElementById('last-updated').textContent = formatNowStr();
+
+            if (cloudRes.ok) {
+                summaryEl.textContent = `☁️ 雲端爬蟲已更新 ${cloudRes.count} 項・🟢 官方 API ${liveCount} 項`;
+                dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+            } else if (liveCount > 0) {
+                summaryEl.textContent = `🟢 官方 API 即時連線 ${liveCount} 項・🔵 其餘採 2026/12 公開基準`;
+                dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+            } else {
+                summaryEl.textContent = `🔵 已載入 2026/12 公開權威基準資料`;
+                dotEl.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0';
+            }
+
+            renderSyncConsole();
+            updateSummaryCounts();
+            renderIndicators();
+
+            btn.disabled = false;
+            icon.classList.remove('animate-spin-fast');
+            btnText.textContent = '立即同步最新資料';
+
+            if (isUserTriggered) {
+                if (cloudRes.ok) {
+                    showToast(`同步完成：雲端爬蟲更新 ${cloudRes.count} 項、官方 API ${liveCount} 項`);
+                } else {
+                    showToast(`同步完成：官方 API 即時更新 ${liveCount} 項`);
+                }
+            }
+        }
+
+        function renderSyncConsole() {
+            const container = document.getElementById('sync-logs');
+            container.innerHTML = syncLogs.map(line => `<div class="leading-relaxed">${line}</div>`).join('');
+        }
+
+        // ==========================================
+        // 6. 畫面渲染函式
+        // ==========================================
+        function renderFilters() {
+            const renderGroup = (elId, list, activeVal, activeCls, dataAttr, onClickFn) => {
+                const container = document.getElementById(elId);
+                container.innerHTML = list.map(opt => {
+                    const isActive = activeVal === opt.id;
+                    return `
+                        <button type="button" data-${dataAttr}="${opt.id}"
+                            class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all cursor-pointer ${
+                                isActive
+                                    ? `${activeCls} text-white shadow-md`
+                                    : 'bg-slate-800/70 text-slate-300 hover:bg-slate-800 border border-slate-700/80'
+                            }">
+                            ${opt.label}
+                        </button>
+                    `;
+                }).join('');
+
+                container.querySelectorAll('button').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        onClickFn(btn.dataset[dataAttr]);
+                        renderFilters();
+                        renderIndicators();
+                    });
+                });
+            };
+
+            renderGroup('module-filters', MODULES, activeModule, 'bg-sky-600 border border-sky-400/50', 'module', v => activeModule = v);
+            renderGroup('source-filters', SOURCE_TYPES, activeSource, 'bg-emerald-600 border border-emerald-400/50', 'source', v => activeSource = v);
+            renderGroup('freq-filters', FREQUENCIES, activeFreq, 'bg-indigo-600 border border-indigo-400/50', 'freq', v => activeFreq = v);
+        }
+
+        function updateSummaryCounts() {
+            document.getElementById('count-red').textContent = indicators.filter(i => i.status === 'red').length;
+            document.getElementById('count-yellow').textContent = indicators.filter(i => i.status === 'yellow').length;
+            document.getElementById('count-green').textContent = indicators.filter(i => i.status === 'green').length;
+        }
+
+        function renderIndicators() {
+            const grid = document.getElementById('indicators-grid');
+            const emptyState = document.getElementById('empty-state');
+            const visibleCountEl = document.getElementById('visible-count');
+
+            const filtered = indicators.filter(item => {
+                const matchModule = activeModule === 'all' || item.module === activeModule;
+                const matchSource = activeSource === 'all' || item.sourceType === activeSource;
+                const matchFreq = activeFreq === 'all' || item.freq === activeFreq;
+                return matchModule && matchSource && matchFreq;
+            });
+
+            visibleCountEl.textContent = `顯示 ${filtered.length} / ${indicators.length} 項指標`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = filtered.map(item => {
+                const cfg = STATUS_CONFIG[item.status] || STATUS_CONFIG.yellow;
+                const src = SOURCE_BADGE_MAP[item.sourceType] || SOURCE_BADGE_MAP.snapshot;
+                return `
+                    <article data-id="${item.id}" role="button" tabindex="0"
+                        class="indicator-card group rounded-2xl bg-navy-900 border border-slate-800 ${cfg.borderHover} p-4 flex flex-col justify-between gap-3 transition-all hover:bg-slate-900/90 active:scale-[0.99] cursor-pointer">
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2.5">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${cfg.badgeClass}">
+                                    <span class="w-1.5 h-1.5 rounded-full ${cfg.dotClass}"></span>
+                                    ${cfg.label}
+                                </span>
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-medium ${src.cls}">
+                                    ${src.text}
+                                </span>
+                            </div>
+
+                            <div class="text-[11px] text-sky-400/90 font-medium mb-1">
+                                ${item.moduleName}
+                            </div>
+                            <h3 class="text-sm sm:text-base font-bold text-white leading-snug group-hover:text-sky-300 transition-colors">
+                                ${item.title}
+                            </h3>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-800/80 space-y-2">
+                            <div class="flex items-end justify-between gap-2">
+                                <div>
+                                    <div class="text-[11px] text-slate-400">最新數值</div>
+                                    <div class="text-sm sm:text-base font-semibold text-slate-100 mt-0.5">
+                                        ${item.displayValue}
+                                    </div>
+                                </div>
+                                <span class="shrink-0 inline-flex items-center gap-1 text-xs text-sky-400 font-medium">
+                                    詳情
+                                    <svg class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                    </svg>
+                                </span>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px] text-slate-400">
+                                <span class="truncate pr-2">${item.sourceMeta}</span>
+                                <span class="shrink-0 text-slate-500">${item.freqLabel}</span>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            document.querySelectorAll('.indicator-card').forEach(card => {
+                const openHandler = () => {
+                    const target = indicators.find(i => i.id === card.dataset.id);
+                    if (target) openDetailModal(target);
+                };
+                card.addEventListener('click', openHandler);
+                card.addEventListener('keydown', e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openHandler();
+                    }
+                });
+            });
+        }
+
+        // ==========================================
+        // 7. 純 SVG 折線圖與詳情 Modal
+        // ==========================================
+        function buildSvgChart(data, status) {
+            const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.yellow;
+            const width = 420;
+            const height = 140;
+            const padX = 28;
+            const padY = 22;
+
+            const minVal = Math.min(...data);
+            const maxVal = Math.max(...data);
+            const range = maxVal - minVal || 1;
+
+            const points = data.map((val, idx) => {
+                const x = padX + (idx / Math.max(1, data.length - 1)) * (width - padX * 2);
+                const y = height - padY - ((val - minVal) / range) * (height - padY * 2);
+                return { x, y, val };
+            });
+
+            const linePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+            const areaPath = `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${(height - padY).toFixed(1)} L ${points[0].x.toFixed(1)} ${(height - padY).toFixed(1)} Z`;
+
+            const circles = points.map((p, idx) => {
+                const isLast = idx === points.length - 1;
+                return `
+                    <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isLast ? 4.5 : 2.8}"
+                        fill="${isLast ? '#ffffff' : cfg.strokeColor}"
+                        stroke="${cfg.strokeColor}" stroke-width="${isLast ? 2.5 : 1.5}" />
+                    ${isLast ? `<text x="${(p.x - 4).toFixed(1)}" y="${(p.y - 10).toFixed(1)}" text-anchor="end" fill="#f8fafc" font-size="11" font-weight="600">${p.val}</text>` : ''}
+                `;
+            }).join('');
+
+            return `
+                <svg viewBox="0 0 ${width} ${height}" class="w-full h-full overflow-visible" preserveAspectRatio="none">
+                    <line x1="${padX}" y1="${padY}" x2="${width - padX}" y2="${padY}" stroke="#1e293b" stroke-dasharray="3 3" />
+                    <line x1="${padX}" y1="${height / 2}" x2="${width - padX}" y2="${height / 2}" stroke="#1e293b" stroke-dasharray="3 3" />
+                    <line x1="${padX}" y1="${height - padY}" x2="${width - padX}" y2="${height - padY}" stroke="#334155" />
+                    <path d="${areaPath}" fill="${cfg.fillColor}" />
+                    <path d="${linePath}" fill="none" stroke="${cfg.strokeColor}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                    ${circles}
+                    <text x="${padX}" y="${padY - 6}" fill="#94a3b8" font-size="10">高點: ${maxVal}</text>
+                    <text x="${padX}" y="${height - 5}" fill="#94a3b8" font-size="10">低點: ${minVal}</text>
+                </svg>
+            `;
+        }
+
+        function openDetailModal(item) {
+            currentModalId = item.id;
+            const modal = document.getElementById('detail-modal');
+            const cfg = STATUS_CONFIG[item.status] || STATUS_CONFIG.yellow;
+            const src = SOURCE_BADGE_MAP[item.sourceType] || SOURCE_BADGE_MAP.snapshot;
+
+            document.getElementById('modal-module').textContent = item.moduleName;
+            document.getElementById('modal-title').textContent = item.title;
+            document.getElementById('modal-value').textContent = item.displayValue;
+
+            const statusBadge = document.getElementById('modal-status-badge');
+            statusBadge.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${cfg.badgeClass}`;
+            statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${cfg.dotClass}"></span>${cfg.label}`;
+
+            const sourceBadge = document.getElementById('modal-source-badge');
+            sourceBadge.className = `px-2 py-0.5 rounded-md text-[11px] font-medium ${src.cls}`;
+            sourceBadge.textContent = src.text;
+            document.getElementById('modal-source-meta').textContent = item.sourceMeta;
+
+            document.getElementById('modal-chart-title').textContent = item.historyLabel;
+            document.getElementById('modal-chart-unit').textContent = `單位：${item.unit}`;
+            document.getElementById('modal-chart-container').innerHTML = buildSvgChart(item.history, item.status);
+
+            document.getElementById('modal-threshold').textContent = item.threshold;
+            document.getElementById('modal-desc').textContent = item.description;
+            document.getElementById('modal-ref-link').href = item.refUrl || '#';
+
+            document.getElementById('override-value').value = item.displayValue;
+            document.getElementById('override-status').value = item.status;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDetailModal() {
+            const modal = document.getElementById('detail-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+            currentModalId = null;
+        }
+
+        // ==========================================
+        // 8. 雲端自動爬蟲設定 Modal 與檔案複製/下載
+        // ==========================================
+        function renderDeployPreview() {
+            const tpl = DEPLOY_TEMPLATES[currentDeployTab];
+            document.getElementById('deploy-file-path').textContent = tpl.path;
+            document.getElementById('deploy-code-preview').textContent = tpl.content;
+
+            const tabPy = document.getElementById('tab-py');
+            const tabYml = document.getElementById('tab-yml');
+            const activeCls = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-600 text-white cursor-pointer';
+            const inactiveCls = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 cursor-pointer';
+
+            tabPy.className = currentDeployTab === 'py' ? activeCls : inactiveCls;
+            tabYml.className = currentDeployTab === 'yml' ? activeCls : inactiveCls;
+        }
+
+        function openCloudModal() {
+            document.getElementById('cloud-json-url').value = loadCloudUrl();
+            document.getElementById('cloud-test-result').classList.add('hidden');
+            renderDeployPreview();
+            const modal = document.getElementById('cloud-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeCloudModal() {
+            const modal = document.getElementById('cloud-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        // 使用相容 iFrame 的 document.execCommand('copy')
+        function copyTextToClipboard(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('已複製程式碼到剪貼簿');
+            } catch (e) {
+                showToast('複製失敗，請手動選取複製');
+            } finally {
+                document.body.removeChild(ta);
+            }
+        }
+
+        function downloadTextFile(filename, content) {
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`已開始下載 ${filename}`);
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 3000);
+        }
+
+        // ==========================================
+        // 9. 初始化與事件綁定
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            renderFilters();
+            updateSummaryCounts();
+            renderIndicators();
+
+            // 頂部同步與設定按鈕
+            document.getElementById('btn-sync-api').addEventListener('click', () => runFullSync(true));
+            document.getElementById('btn-open-cloud-settings').addEventListener('click', openCloudModal);
+
+            // 展開/收合同步主控台
+            document.getElementById('btn-toggle-console').addEventListener('click', () => {
+                const body = document.getElementById('sync-console-body');
+                const chevron = document.getElementById('console-chevron');
+                body.classList.toggle('hidden');
+                chevron.classList.toggle('rotate-180');
+            });
+
+            // 雲端設定 Modal 事件
+            document.getElementById('cloud-modal-close').addEventListener('click', closeCloudModal);
+            document.getElementById('cloud-modal').addEventListener('click', e => {
+                if (e.target.id === 'cloud-modal') closeCloudModal();
+            });
+            document.getElementById('tab-py').addEventListener('click', () => {
+                currentDeployTab = 'py';
+                renderDeployPreview();
+            });
+            document.getElementById('tab-yml').addEventListener('click', () => {
+                currentDeployTab = 'yml';
+                renderDeployPreview();
+            });
+            document.getElementById('btn-copy-deploy').addEventListener('click', () => {
+                copyTextToClipboard(DEPLOY_TEMPLATES[currentDeployTab].content);
+            });
+            document.getElementById('btn-download-deploy').addEventListener('click', () => {
+                const tpl = DEPLOY_TEMPLATES[currentDeployTab];
+                downloadTextFile(tpl.filename, tpl.content);
+            });
+
+            // 儲存並測試雲端 data.json 連線
+            document.getElementById('btn-save-cloud-url').addEventListener('click', async () => {
+                const urlInput = document.getElementById('cloud-json-url').value.trim();
+                const resBox = document.getElementById('cloud-test-result');
+                if (!urlInput) {
+                    resBox.className = 'text-xs rounded-lg px-3 py-2 border bg-amber-950/40 border-amber-500/40 text-amber-300';
+                    resBox.textContent = '請先輸入有效的 https://... data.json 網址';
+                    resBox.classList.remove('hidden');
+                    return;
+                }
+
+                saveCloudUrl(urlInput);
+                resBox.className = 'text-xs rounded-lg px-3 py-2 border bg-slate-900 border-slate-700 text-sky-300';
+                resBox.textContent = '正在測試遠端 JSON 連線...';
+                resBox.classList.remove('hidden');
+
+                await runFullSync(false);
+
+                const isConnected = !document.getElementById('cloud-status-badge').classList.contains('hidden');
+                if (isConnected) {
+                    resBox.className = 'text-xs rounded-lg px-3 py-2 border bg-emerald-950/40 border-emerald-500/40 text-emerald-300';
+                    resBox.textContent = '✅ 連線成功！已自動同步雲端最新指標，往後開啟 APP 皆會自動抓取。';
+                    showToast('雲端自動爬蟲已連線並同步完成');
+                } else {
+                    resBox.className = 'text-xs rounded-lg px-3 py-2 border bg-rose-950/40 border-rose-500/40 text-rose-300';
+                    resBox.textContent = '❌ 無法讀取該網址，請確認網址為公開可存取的 JSON（如 GitHub Raw 連結）。';
+                }
+            });
+
+            // 清除雲端設定
+            document.getElementById('btn-clear-cloud-url').addEventListener('click', async () => {
+                saveCloudUrl('');
+                document.getElementById('cloud-json-url').value = '';
+                document.getElementById('cloud-test-result').classList.add('hidden');
+                await runFullSync(false);
+                showToast('已清除雲端設定，恢復官方 API 與公開基準');
+            });
+
+            // 詳情 Modal 關閉事件
+            document.getElementById('modal-close').addEventListener('click', closeDetailModal);
+            document.getElementById('detail-modal').addEventListener('click', e => {
+                if (e.target.id === 'detail-modal') closeDetailModal();
+            });
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape') {
+                    closeDetailModal();
+                    closeCloudModal();
+                }
+            });
+
+            // 儲存本機手動校正
+            document.getElementById('btn-save-override').addEventListener('click', () => {
+                if (!currentModalId) return;
+                const val = document.getElementById('override-value').value.trim();
+                const status = document.getElementById('override-status').value;
+                if (!val) {
+                    showToast('請輸入有效的監控數值');
+                    return;
+                }
+                const overrides = loadOverrides();
+                const updatedAt = formatNowStr();
+                overrides[currentModalId] = { displayValue: val, status, updatedAt };
+                saveOverrides(overrides);
+
+                const target = indicators.find(i => i.id === currentModalId);
+                if (target) {
+                    target.displayValue = val;
+                    target.status = status;
+                    target.sourceType = 'manual';
+                    target.sourceMeta = `本機手動校正 (${updatedAt})`;
+                    openDetailModal(target);
+                }
+                updateSummaryCounts();
+                renderIndicators();
+                showToast('已儲存本機手動校正');
+            });
+
+            // 重置為預設/雲端數值
+            document.getElementById('btn-reset-override').addEventListener('click', async () => {
+                if (!currentModalId) return;
+                const overrides = loadOverrides();
+                delete overrides[currentModalId];
+                saveOverrides(overrides);
+
+                const targetId = currentModalId;
+                await runFullSync(false);
+                const refreshed = indicators.find(i => i.id === targetId);
+                if (refreshed) openDetailModal(refreshed);
+                showToast('已重置為預設／雲端最新數值');
+            });
+
+            // 初次載入自動執行三層同步
+            runFullSync(false);
+        });
+    </script>
+</body>
+</html>
