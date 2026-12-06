@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026/12/05 12:11",
+  "updated_at": "2026/12/06 11:46",
   "source": "GitHub Actions Auto-Crawler",
   "metrics": {
     "orcl": {
@@ -58,7 +58,7 @@
       ]
     },
     "usd_inr": {
-      "value": 93.07
+      "value": 93.1
     },
     "us_federal_debt": {
       "value": 40.81,
