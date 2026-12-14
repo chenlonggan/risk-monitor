@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026/12/13 17:56",
+  "updated_at": "2026/12/14 18:37",
   "source": "GitHub Actions Auto-Crawler",
   "metrics": {
     "orcl": {
@@ -36,24 +36,24 @@
       ]
     },
     "brent": {
-      "value": 83.04,
-      "change_pct": -7.92,
+      "value": 84.23,
+      "change_pct": -0.64,
       "history": [
-        90.75,
         89.7,
         90.18,
-        83.04
+        84.77,
+        84.23
       ]
     },
     "sensex": {
-      "value": 84605.19,
-      "change_pct": 0.91,
+      "value": 84602.55,
+      "change_pct": -0.0,
       "history": [
-        84478.13,
         84406.94,
         84512.45,
         83839.77,
-        84605.19
+        84605.19,
+        84602.55
       ]
     },
     "usd_inr": {
