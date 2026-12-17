@@ -1,66 +1,67 @@
 {
-  "updated_at": "2026/12/16 18:08",
+  "updated_at": "2026/12/17 11:08",
   "source": "GitHub Actions Auto-Crawler",
   "metrics": {
     "orcl": {
-      "value": NaN,
-      "change_pct": NaN,
+      "value": 112.42,
+      "change_pct": 3.79,
       "history": [
-        99.35,
         96.76,
         97.18,
         98.6,
-        NaN
+        108.32,
+        112.42
       ]
     },
     "nasdaq": {
-      "value": NaN,
-      "change_pct": NaN,
+      "value": 23448.5,
+      "change_pct": 1.48,
       "history": [
-        24063.38,
         23334.34,
         23587.96,
         23308.75,
-        NaN
+        23106.43,
+        23448.5
       ]
     },
     "bizd": {
-      "value": NaN,
-      "change_pct": NaN,
+      "value": 11.62,
+      "change_pct": -0.6,
       "history": [
-        11.88,
         11.74,
         11.81,
         11.92,
-        NaN
+        11.69,
+        11.62
       ]
     },
     "brent": {
-      "value": 82.39,
-      "change_pct": -0.94,
+      "value": 85.99,
+      "change_pct": 3.39,
       "history": [
         84.77,
         84.78,
         83.17,
-        82.39
+        85.99
       ]
     },
     "sensex": {
-      "value": 84459.91,
-      "change_pct": -0.17,
+      "value": 83537.32,
+      "change_pct": -1.09,
       "history": [
         83839.77,
         84605.19,
         84602.55,
-        84459.91
+        84459.91,
+        83537.32
       ]
     },
     "usd_inr": {
-      "value": 92.08
+      "value": 92.21
     },
     "us_federal_debt": {
-      "value": 40.81,
-      "date": "2026-12-14"
+      "value": 40.89,
+      "date": "2026-12-15"
     }
   }
 }
