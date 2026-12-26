@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026/12/25 10:57",
+  "updated_at": "2026/12/26 10:50",
   "source": "GitHub Actions Auto-Crawler",
   "metrics": {
     "orcl": {
@@ -36,13 +36,13 @@
       ]
     },
     "brent": {
-      "value": 88.22,
-      "change_pct": -2.68,
+      "value": 90.8,
+      "change_pct": 0.17,
       "history": [
         90.61,
         93.9,
         90.65,
-        88.22
+        90.8
       ]
     },
     "sensex": {
