@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027/01/01 11:40",
+  "updated_at": "2027/01/02 11:14",
   "source": "GitHub Actions Auto-Crawler",
   "metrics": {
     "orcl": {
@@ -36,18 +36,18 @@
       ]
     },
     "sensex": {
-      "value": 82249.19,
-      "change_pct": 0.86,
+      "value": 82154.55,
+      "change_pct": -0.12,
       "history": [
-        82179.2,
         82519.08,
         82181.98,
         81546.42,
-        82249.19
+        82249.19,
+        82154.55
       ]
     },
     "usd_inr": {
-      "value": 93.63
+      "value": 93.67
     },
     "us_federal_debt": {
       "value": 40.9,
